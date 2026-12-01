@@ -13,13 +13,18 @@ SOCKTAINER_BASE_VERSION = $(shell git -C vendor/socktainer describe --tags --exa
 SOCKTAINER_VERSION = $(SOCKTAINER_BASE_VERSION)-wb$(WB_REVISION)
 
 # Reset the submodule to its pinned tag, then apply our patches (see patches/)
-# so the vendor tree never carries hand edits between builds.
-.PHONY: daemon
-daemon:
+# so the vendor tree never carries hand edits between builds. A patch can
+# move the apple/container pin, so read the required version with
+# scripts/required-container-version.sh rather than from the working tree.
+.PHONY: patch
+patch:
 	git submodule update --init
 	git -C vendor/socktainer checkout -- .
 	git -C vendor/socktainer clean -fd
 	set -e; for p in $(ROOT)/patches/*.patch; do git -C vendor/socktainer apply "$$p"; done
+
+.PHONY: daemon
+daemon: patch
 	# Tags aren't fetched by `submodule update` (CI checkouts especially), and
 	# the release-vs-sha distinction above needs them; offline is fine — the
 	# sha fallback still applies.
@@ -42,11 +47,13 @@ bundle: daemon app icons
 run: bundle
 	open build/Whalebridge.app
 
-# Run the app unbundled for quick iteration (daemon must be built).
-REQUIRED_CONTAINER_VERSION := $(shell sed -n 's|.*apple/container\.git", exact: "\([0-9.]*\)".*|\1|p' vendor/socktainer/Package.swift | head -1)
+# Run the app unbundled for quick iteration (daemon must be built). The
+# required runtime version comes from patches/ applied to a scratch copy, so
+# this leaves hand edits in vendor/socktainer alone.
 .PHONY: dev
 dev:
-	cd app && WHALEBRIDGE_DAEMON=$(DAEMON_BIN) WHALEBRIDGE_CONTAINER_VERSION=$(REQUIRED_CONTAINER_VERSION) \
+	VERSION="$$(bash scripts/required-container-version.sh)" && \
+	cd app && WHALEBRIDGE_DAEMON=$(DAEMON_BIN) WHALEBRIDGE_CONTAINER_VERSION="$$VERSION" \
 		WHALEBRIDGE_VERSION=$$(git rev-parse --short HEAD) swift run
 
 # One-time (or --force to rebuild): a local tart base image with the macOS
@@ -63,7 +70,7 @@ vm-golden-image:
 # Override which methods run with e.g. `make vm-smoke-test METHODS="cask zip local"`.
 .PHONY: vm-smoke-test
 vm-smoke-test:
-	REQUIRED_CONTAINER_VERSION=$(REQUIRED_CONTAINER_VERSION) METHODS="$(METHODS)" bash scripts/vm-smoke-test.sh
+	METHODS="$(METHODS)" bash scripts/vm-smoke-test.sh
 
 # Same as vm-smoke-test, but builds and installs the current working tree
 # (including uncommitted changes) instead of testing a published release —
@@ -71,7 +78,7 @@ vm-smoke-test:
 # casks only ever install pre-built artifacts.
 .PHONY: vm-smoke-test-local
 vm-smoke-test-local:
-	REQUIRED_CONTAINER_VERSION=$(REQUIRED_CONTAINER_VERSION) METHODS=local bash scripts/vm-smoke-test.sh
+	METHODS=local bash scripts/vm-smoke-test.sh
 
 .PHONY: clean
 clean:
