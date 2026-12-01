@@ -33,8 +33,7 @@ CASK="${CASK:-cap10morgan/brew/whalebridge}"
 # there's no Homebrew equivalent to a formula's `head` build here, since
 # casks only ever install pre-built artifacts, never build from source.
 METHODS="${METHODS:-cask zip}"
-REQUIRED_CONTAINER_VERSION="${REQUIRED_CONTAINER_VERSION:-$(sed -n 's|.*apple/container\.git", exact: "\([0-9.]*\)".*|\1|p' "$ROOT/vendor/socktainer/Package.swift" | head -1)}"
-[[ -n "$REQUIRED_CONTAINER_VERSION" ]] || { echo "could not determine apple/container version from vendor/socktainer/Package.swift" >&2; exit 1; }
+REQUIRED_CONTAINER_VERSION="${REQUIRED_CONTAINER_VERSION:-$(bash "$ROOT/scripts/required-container-version.sh")}"
 
 command -v tart >/dev/null || { echo "tart not found — run: brew install cirruslabs/cli/tart" >&2; exit 1; }
 if [[ "$BASE_IMAGE" == "whalebridge-tahoe-golden" ]] && ! tart list --quiet 2>/dev/null | grep -qx "$BASE_IMAGE"; then

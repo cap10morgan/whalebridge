@@ -49,7 +49,8 @@ REQUIRED_CONTAINER_VERSION="$(sed -n 's|.*apple/container\.git", exact: "\([0-9.
 # recommended kernel without the outgoing one being added there, upgraded
 # installs would silently keep it, so fail until DaemonManager catches up.
 CONTAINER_CONFIG="$ROOT/vendor/socktainer/.build/checkouts/container/Sources/ContainerPersistence/ContainerSystemConfig.swift"
-VENDORED_KERNEL="$(sed -n 's|.*defaultBinaryPath = "\(.*\)".*|\1|p' "$CONTAINER_CONFIG" 2>/dev/null | head -1)"
+[[ -f "$CONTAINER_CONFIG" ]] || { echo "missing $CONTAINER_CONFIG — run make daemon" >&2; exit 1; }
+VENDORED_KERNEL="$(sed -n 's|.*defaultBinaryPath = "\(.*\)".*|\1|p' "$CONTAINER_CONFIG" | head -1)"
 VENDORED_KERNEL="${VENDORED_KERNEL##*/}"
 [[ -n "$VENDORED_KERNEL" ]] || { echo "could not read the recommended kernel from $CONTAINER_CONFIG" >&2; exit 1; }
 APP_KERNEL="$(sed -n 's|.*static let recommendedKernel = "\(.*\)".*|\1|p' "$ROOT/app/Sources/Whalebridge/DaemonManager.swift")"
