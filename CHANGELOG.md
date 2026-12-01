@@ -4,6 +4,8 @@ All notable changes to Whalebridge are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Added
 - The About window now shows when Whalebridge last checked for updates, under its Check for Updates… button, as Settings does.
 - A Settings checkbox to exclude container storage from Time Machine. It covers container filesystems and unpacked image layers, which can take many GB and which Apple considers recreatable. Images and volumes stay in backups, but changes made inside a container outside its volumes won't be restored. Apple's runtime 1.7 excludes these directories itself, but only when it creates them, so an install that predates 1.7 keeps backing them up until the checkbox is turned on. The checkbox shows the directories' current setting, including one made with `tmutil`, and Whalebridge doesn't change it unless you do.
@@ -157,7 +159,8 @@ Initial release.
 - CI on every push and pull request: app unit tests, socktainer's own test suite run against our patches, and a live integration job driving the real Docker API.
 - Tag-triggered release pipeline: build, sign, generate a Sparkle appcast, and publish a GitHub Release.
 
-[Unreleased]: https://github.com/cap10morgan/whalebridge/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/cap10morgan/whalebridge/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/cap10morgan/whalebridge/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/cap10morgan/whalebridge/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/cap10morgan/whalebridge/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/cap10morgan/whalebridge/compare/v0.5.2...v0.6.0
