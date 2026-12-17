@@ -4,6 +4,31 @@ All notable changes to Whalebridge are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Containers with a restart policy now survive a restart of Whalebridge's daemon (quitting and relaunching Whalebridge, or the daemon exiting): one still running is picked up again, and a stopped one is started if its policy says to, as Docker does when its daemon restarts. A container stopped with `docker stop` stays stopped under `unless-stopped`, and its exit code and restart count are kept (socktainer#460, socktainer#534).
+- On Apple silicon with Rosetta installed, every container can now run x86_64 binaries, not only `linux/amd64` ones, as under Docker Desktop. An arm64 BuildKit or Dagger engine container now runs `--platform linux/amd64` steps under Rosetta instead of its bundled QEMU; recreate an existing buildx builder (`docker buildx rm`, then `docker buildx create`) to pick this up (socktainer#571).
+- Containers now have an empty `/.dockerenv`, so tools that check for it know they're in a container (socktainer#526). Existing containers get it when recreated.
+- `docker run --tmpfs` and Compose's `tmpfs:` now mount a tmpfs; before, the data went to the container's disk (socktainer#531). `--security-opt systempaths=unconfined` and the API's `MaskedPaths` and `ReadonlyPaths` are honored too (socktainer#527), and a `--privileged` container no longer gets the default `/proc` masks (socktainer#569).
+- Numeric `--group-add` values are applied as supplementary groups (socktainer#572).
+
+### Changed
+- Whalebridge now requires Apple's container runtime 1.8.x. A Whalebridge with 1.7.x installed reports it as too old and offers to download and install Apple's signed 1.8 installer, as it does for any outdated runtime. Once 1.8 is installed, Whalebridge restarts Apple's container services, which stops any running containers; start them again afterwards. Existing containers, images and volumes are kept. 1.8 fixes several security issues in how the runtime reads and writes container filesystems, including one where `container export` could include process memory in the archive. The recommended kernel is unchanged from 1.7.
+- Updated the bundled socktainer daemon to v1.8.0, built against Apple's container runtime 1.8.0. It includes the 1.7.1 bump 0.8.0 patched in locally (socktainer#516), so that patch is dropped.
+
+### Fixed
+- A `--rm` container whose start failed was left behind instead of removed (socktainer#575).
+- An explicit entrypoint with an empty command (Compose's `command: []`) ran the image's `CMD` instead of no arguments, unlike Docker. This broke devcontainers and DevPod with `overrideCommand: true` (socktainer#555).
+- `docker image inspect repo@sha256:<digest>` couldn't find the image (socktainer#522). An amd64-only image (SQL Server's, for one) ran under Rosetta when first pulled but failed every later `docker run` once it was in the local store (socktainer#539).
+- Loading several images at once could lose some of their tags (socktainer#545).
+- A named volume holding data could be wiped the next time a container using it was created, if its root had a `lost+found` directory (after an `e2fsck`, for example). Only a freshly created, empty volume is cleaned up that way now (socktainer#551).
+- `docker cp` into a running container reset each file's owner and modification time (socktainer#515), and rejected a compressed archive sent through the API (socktainer#523).
+- `docker network connect --alias` ignored the aliases (socktainer#513), and `docker network prune` left them behind (socktainer#532). `docker network inspect` listed a network's containers by name instead of by container ID, so a client looking a container up there by ID never found it (socktainer#542).
+- `docker inspect` reported an empty `StartedAt` and `FinishedAt` for a container that hadn't started or finished, where Docker reports its zero time; Go clients failed to decode it, which made the .NET Aspire orchestrator recreate containers it had just created (socktainer#530). The daemon also crashed inspecting a container with one port published on two host ports (socktainer#568).
+- A healthcheck with `retries: 0` marked a container unhealthy after its first failed probe; as with Docker, 0 now means the default of 3 (socktainer#565).
+- An `on-failure` restart policy restarted a container whose exit code wasn't known (socktainer#469).
+- `docker stats` kept streaming after the client disconnected (socktainer#562), and `docker logs` leaked a file handle on every call (socktainer#557).
+- A malformed `filters` parameter (such as `{"label":[1]}`) was ignored, which could turn a prune into an unfiltered one that removed every stopped container; it now gets HTTP 400 (socktainer#563). A network label filter with an empty key or value no longer crashes the daemon (socktainer#564).
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
